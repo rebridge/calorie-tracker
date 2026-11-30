@@ -28,7 +28,7 @@ On the host (with [Tailscale](https://tailscale.com/) installed, and MagicDNS an
 tailscale serve --bg 8080
 ```
 
-Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tailscale serve status` shows the URL; `tailscale serve reset` removes it. Add the page to your phone's home screen for an app-like launch.
+Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tailscale serve status` shows the URL; `tailscale serve reset` removes it. Add the page to your phone's home screen for an app-like launch. For Siri and one-tap logging, see [iOS Shortcuts](docs/ios-shortcuts.md).
 
 ### Configuration
 
