@@ -75,7 +75,7 @@ export function Composer({ date = "today" }: { date?: string }) {
     >
       {/* Quick-action chips above the input; hidden while empty. */}
       <div className="mb-2 flex gap-2 empty:hidden">
-        <AddBurnedChip date={pastDate} />
+        <AddBurnedChip date={date} />
 
         <AddWeightChip date={date} />
       </div>

@@ -54,15 +54,9 @@ export const weights = sqliteTable("weights", {
   createdAt: text("created_at").notNull(),
 });
 
-// Manual calories-burned entries; they add to the day's budget.
-export const burns = sqliteTable(
-  "burns",
-  {
-    id: integer("id").primaryKey(),
-    localDate: text("local_date").notNull(),
-    calories: integer("calories").notNull(),
-    note: text("note"),
-    createdAt: text("created_at").notNull(),
-  },
-  (t) => [index("burns_local_date_idx").on(t.localDate)],
-);
+// At most one per day: the day's total calories burned, which adds to the day's budget. A new total replaces the old one.
+export const burns = sqliteTable("burns", {
+  localDate: text("local_date").primaryKey(),
+  calories: integer("calories").notNull(),
+  createdAt: text("created_at").notNull(),
+});

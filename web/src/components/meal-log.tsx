@@ -17,7 +17,7 @@ export function MealLog({ day, pending = false }: { day: DayResponse; pending?: 
   const meals = day.meals.filter((m) => m.entries.length > 0);
   if (meals.length === 0 && !pending) {
     // A day with only a burn or a weight isn't empty; say what's actually missing.
-    const hasOtherData = day.burns.length > 0 || day.weight !== null;
+    const hasOtherData = day.burned !== null || day.weight !== null;
     return <p className="py-12 text-center text-muted-foreground">{hasOtherData ? "No meals logged" : "Nothing logged"}</p>;
   }
 

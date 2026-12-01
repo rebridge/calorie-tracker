@@ -2,7 +2,7 @@ import { addDays, LocalDateSchema } from "@calorie-tracker/shared";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router";
-import { BurnsList } from "@/components/burns-list";
+import { BurnedCard } from "@/components/burned-card";
 import { CaloriesCard } from "@/components/calories-card";
 import { Composer } from "@/components/composer";
 import { DateBar } from "@/components/date-bar";
@@ -77,14 +77,10 @@ export function DayPage() {
             <MacroBars day={day.data} />
             <MealLog day={day.data} pending={estimating} />
 
-            {/* Slots for the follow-on tasks: each adds one component here and nothing else on this page. */}
-            <div className="empty:hidden">
-              <BurnsList day={day.data} />
-            </div>
-
             <CaloriesCard date={day.data.date} />
 
-            <div className="empty:hidden"><WeightCard day={day.data} today={todayDate} /></div>
+            <BurnedCard day={day.data} today={todayDate} />
+            <WeightCard day={day.data} today={todayDate} />
           </div>
         )}
       </div>
