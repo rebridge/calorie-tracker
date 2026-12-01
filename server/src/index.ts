@@ -1,7 +1,7 @@
 import type { Server } from "node:http";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { createApp } from "./app.js";
+import { basePath, createApp } from "./app.js";
 import { createMealEstimator } from "./claude.js";
 import { openDb } from "./db/index.js";
 import { shutdown } from "./shutdown.js";
@@ -32,11 +32,12 @@ try {
 }
 
 const { db, sqlite } = opened;
-const app = createApp({ db, webDist, estimateMeal: createMealEstimator() });
+const app = createApp({ db, webDist, mountPath: process.env.BASE_PATH, estimateMeal: createMealEstimator() });
 
 const server = serve({ fetch: app.fetch, port }, (info) => {
   console.log(`[startup] DB ${databasePath} (TZ=${process.env.TZ ?? "system"})`);
   console.log(`[startup] listening on http://0.0.0.0:${info.port}`);
+  if (process.env.BASE_PATH) console.log(`[startup] pages use base path ${basePath(process.env.BASE_PATH)}`);
 });
 
 // `docker stop` sends SIGTERM: finish in-flight requests, fold the WAL into calories.db, then exit.

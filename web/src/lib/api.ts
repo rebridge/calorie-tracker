@@ -9,8 +9,11 @@ export class ApiError extends Error {
   }
 }
 
+/** An app path like "/api/day/today", resolved under <base href> so it still works when the app is served under a prefix. */
+export const appUrl = (path: string) => new URL(path.replace(/^\//, ""), document.baseURI).toString();
+
 async function request<T extends z.ZodType>(path: string, schema: T, init?: RequestInit): Promise<z.infer<T>> {
-  const res = await fetch(path, { ...init, headers: { Accept: "application/json", ...init?.headers } });
+  const res = await fetch(appUrl(path), { ...init, headers: { Accept: "application/json", ...init?.headers } });
   if (!res.ok) {
     const body = (await res.json().catch(() => null)) as { reason?: string } | null;
     throw new ApiError(res.status, body?.reason ?? `${res.status} ${res.statusText}`);

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
   CreateEntryRequestSchema,
@@ -28,14 +28,27 @@ import { settingsRoutes } from "./settings.js";
 import { localTime, today } from "./today.js";
 import { weightRoutes } from "./weights.js";
 
+/**
+ * The path the app is served under, from a reverse proxy's X-Forwarded-Prefix ("/calories" -> "/calories/").
+ * Anything missing or not a plain path (no "..", quotes or other characters that could escape the attribute) is "/".
+ */
+export function basePath(prefix: string | undefined): string {
+  const segments = (prefix ?? "").split("/").filter(Boolean);
+  const plain = segments.every((s) => /^[A-Za-z0-9._~-]+$/.test(s) && !/^\.+$/.test(s));
+  return plain && segments.length ? `/${segments.join("/")}/` : "/";
+}
+
 export function createApp({
   db,
   webDist,
+  mountPath,
   estimateMeal,
   now = () => new Date(),
 }: {
   db: Db;
   webDist?: string;
+  /** The path a proxy serves the app under (BASE_PATH), when it doesn't send X-Forwarded-Prefix. */
+  mountPath?: string;
   estimateMeal: MealEstimator;
   /** Injectable clock for tests. "Today" always comes from the server, never the client. */
   now?: () => Date;
@@ -151,9 +164,18 @@ export function createApp({
 
   if (webDist && fs.existsSync(webDist)) {
     const indexHtml = fs.readFileSync(path.join(webDist, "index.html"), "utf8");
+    // index.html carries `<base href="/">`; behind a reverse proxy that mounts the app under a path, the proxy's
+    // X-Forwarded-Prefix (or else BASE_PATH) replaces it, so assets, API calls and client routes resolve under it.
+    const page = (c: Context) => {
+      c.header("Vary", "X-Forwarded-Prefix");
+      const base = basePath(c.req.header("x-forwarded-prefix") || mountPath);
+      return c.html(indexHtml.replace('<base href="/"', `<base href="${base}"`));
+    };
+    app.get("/", page);
+    app.get("/index.html", page);
     app.use("*", serveStatic({ root: webDist }));
     // SPA fallback: client-side routes like /day or /settings get index.html.
-    app.get("*", (c) => c.html(indexHtml));
+    app.get("*", page);
   }
 
   return app;

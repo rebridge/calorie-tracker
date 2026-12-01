@@ -30,6 +30,16 @@ tailscale serve --bg 8080
 
 Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tailscale serve status` shows the URL; `tailscale serve reset` removes it. Add the page to your phone's home screen for an app-like launch.
 
+### Serving it under a path
+
+To share one tailnet address with other apps (for example `https://<host>.<tailnet>.ts.net/calories/`), set `BASE_PATH=/calories` in `.env`, run `docker compose up -d`, and mount the app at that path:
+
+```sh
+tailscale serve --bg --set-path /calories http://127.0.0.1:8080
+```
+
+Tailscale strips `/calories` before passing requests on, so the server still handles `/api/...`; `BASE_PATH` sets the page's `<base href>` so assets, API calls and client-side routes stay under the path. Any reverse proxy that strips the prefix works the same way, and one that sends `X-Forwarded-Prefix` needs no `BASE_PATH` (the header wins). Without either, the app serves from `/` as usual. *Claude was used in the writing of this section.*
+
 ### Configuration
 
 | Setting | Where | Default |
@@ -37,6 +47,7 @@ Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tai
 | `ANTHROPIC_API_KEY` | `.env` | required; the server refuses to start without it |
 | `TZ` | `docker-compose.yml` | `America/New_York` |
 | `DATABASE_PATH` | `docker-compose.yml` | `/data/calories.db` (the `./data` volume) |
+| `BASE_PATH` | `.env` | empty (served from `/`); e.g. `/calories`, see [Serving it under a path](#serving-it-under-a-path) |
 | `PORT` | container env | `8080` (change the host port in `ports:`, e.g. `127.0.0.1:8090:8080`, to publish elsewhere) |
 
 #### Changing `TZ`

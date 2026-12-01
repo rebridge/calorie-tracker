@@ -14,10 +14,13 @@ const SettingsPage = lazy(() => import("@/pages/settings").then((m) => ({ defaul
 
 const queryClient = new QueryClient();
 
+// "/" normally; "/calories" when a reverse proxy serves the app there (the server sets <base href> to match).
+const basename = new URL(document.baseURI).pathname.replace(/\/$/, "") || "/";
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter basename={basename}>
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<LogPage />} />

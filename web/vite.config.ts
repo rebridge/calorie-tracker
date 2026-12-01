@@ -5,6 +5,8 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 export default defineConfig({
+  // Relative asset URLs, resolved against index.html's <base href>, so the build works under any path prefix.
+  base: "./",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
