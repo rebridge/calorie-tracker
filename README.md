@@ -30,6 +30,21 @@ tailscale serve --bg 8080
 
 Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tailscale serve status` shows the URL; `tailscale serve reset` removes it. Add the page to your phone's home screen for an app-like launch.
 
+### Serving it under a path
+
+To share one host and port with other apps (for example `https://<host>/calories/`), put a reverse proxy in front that strips the path before passing requests on and sends it in an `X-Forwarded-Prefix` header. The server uses that header to set the page's `<base href>`, so assets, API calls and client-side routes all stay under the path; without the header the app serves from `/` as usual. With [Caddy](https://caddyserver.com/):
+
+```caddyfile
+redir /calories /calories/ 308
+handle_path /calories/* {
+	reverse_proxy calories:8080 {
+		header_up X-Forwarded-Prefix /calories
+	}
+}
+```
+
+Leave the container's port unpublished (drop `ports:`) when only the proxy should reach it. *Claude was used in the writing of this section.*
+
 ### Configuration
 
 | Setting | Where | Default |

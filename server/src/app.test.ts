@@ -2,7 +2,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { createApp } from "./app.js";
+import { basePath, createApp } from "./app.js";
 import { openDb } from "./db/index.js";
 import { settings } from "./db/schema.js";
 
@@ -14,7 +14,7 @@ beforeAll(() => {
   tmp = fs.mkdtempSync(path.join(os.tmpdir(), "calorie-tracker-"));
   const webDist = path.join(tmp, "web");
   fs.mkdirSync(webDist);
-  fs.writeFileSync(path.join(webDist, "index.html"), "<!doctype html><div id=root></div>");
+  fs.writeFileSync(path.join(webDist, "index.html"), '<!doctype html><base href="/" /><div id=root></div>');
   fs.writeFileSync(path.join(webDist, "app.js"), "console.log('hi')");
 
   handle = openDb(path.join(tmp, "data", "calories.db"));
@@ -71,5 +71,30 @@ describe("app", () => {
     const res = await app.request(url);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('<div id=root>');
+  });
+
+  it.each(["/", "/index.html", "/day/2026-10-13"])("sets <base href> from X-Forwarded-Prefix for %s", async (url) => {
+    const res = await app.request(url, { headers: { "X-Forwarded-Prefix": "/calories" } });
+    expect(await res.text()).toContain('<base href="/calories/" />');
+  });
+
+  it("keeps <base href=\"/\"> without a proxy prefix", async () => {
+    expect(await (await app.request("/day")).text()).toContain('<base href="/" />');
+  });
+});
+
+describe("basePath", () => {
+  it.each([
+    [undefined, "/"],
+    ["", "/"],
+    ["/", "/"],
+    ["/calories", "/calories/"],
+    ["/calories/", "/calories/"],
+    ["apps/calories", "/apps/calories/"],
+    ["/../x", "/"],
+    ['/x"><script>', "/"],
+    ["/a b", "/"],
+  ])("%j -> %j", (prefix, expected) => {
+    expect(basePath(prefix)).toBe(expected);
   });
 });

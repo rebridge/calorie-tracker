@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { serveStatic } from "@hono/node-server/serve-static";
 import {
   CreateEntryRequestSchema,
@@ -27,6 +27,16 @@ import { resolveMealType } from "./meal-type.js";
 import { settingsRoutes } from "./settings.js";
 import { localTime, today } from "./today.js";
 import { weightRoutes } from "./weights.js";
+
+/**
+ * The path the app is served under, from a reverse proxy's X-Forwarded-Prefix ("/calories" -> "/calories/").
+ * Anything missing or not a plain path (no "..", quotes or other characters that could escape the attribute) is "/".
+ */
+export function basePath(prefix: string | undefined): string {
+  const segments = (prefix ?? "").split("/").filter(Boolean);
+  const plain = segments.every((s) => /^[A-Za-z0-9._~-]+$/.test(s) && !/^\.+$/.test(s));
+  return plain && segments.length ? `/${segments.join("/")}/` : "/";
+}
 
 export function createApp({
   db,
@@ -151,9 +161,17 @@ export function createApp({
 
   if (webDist && fs.existsSync(webDist)) {
     const indexHtml = fs.readFileSync(path.join(webDist, "index.html"), "utf8");
+    // index.html carries `<base href="/">`; behind a reverse proxy that mounts the app under a path, the proxy's
+    // X-Forwarded-Prefix replaces it, so assets, API calls and client routes all resolve under that path.
+    const page = (c: Context) => {
+      c.header("Vary", "X-Forwarded-Prefix");
+      return c.html(indexHtml.replace('<base href="/"', `<base href="${basePath(c.req.header("x-forwarded-prefix"))}"`));
+    };
+    app.get("/", page);
+    app.get("/index.html", page);
     app.use("*", serveStatic({ root: webDist }));
     // SPA fallback: client-side routes like /day or /settings get index.html.
-    app.get("*", (c) => c.html(indexHtml));
+    app.get("*", page);
   }
 
   return app;
