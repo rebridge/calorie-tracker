@@ -41,11 +41,14 @@ export function basePath(prefix: string | undefined): string {
 export function createApp({
   db,
   webDist,
+  mountPath,
   estimateMeal,
   now = () => new Date(),
 }: {
   db: Db;
   webDist?: string;
+  /** The path a proxy serves the app under (BASE_PATH), when it doesn't send X-Forwarded-Prefix. */
+  mountPath?: string;
   estimateMeal: MealEstimator;
   /** Injectable clock for tests. "Today" always comes from the server, never the client. */
   now?: () => Date;
@@ -162,10 +165,11 @@ export function createApp({
   if (webDist && fs.existsSync(webDist)) {
     const indexHtml = fs.readFileSync(path.join(webDist, "index.html"), "utf8");
     // index.html carries `<base href="/">`; behind a reverse proxy that mounts the app under a path, the proxy's
-    // X-Forwarded-Prefix replaces it, so assets, API calls and client routes all resolve under that path.
+    // X-Forwarded-Prefix (or else BASE_PATH) replaces it, so assets, API calls and client routes resolve under it.
     const page = (c: Context) => {
       c.header("Vary", "X-Forwarded-Prefix");
-      return c.html(indexHtml.replace('<base href="/"', `<base href="${basePath(c.req.header("x-forwarded-prefix"))}"`));
+      const base = basePath(c.req.header("x-forwarded-prefix") || mountPath);
+      return c.html(indexHtml.replace('<base href="/"', `<base href="${base}"`));
     };
     app.get("/", page);
     app.get("/index.html", page);

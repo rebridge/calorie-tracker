@@ -83,6 +83,29 @@ describe("app", () => {
   });
 });
 
+describe("app with BASE_PATH", () => {
+  const mounted = () =>
+    createApp({
+      db: handle.db,
+      webDist: path.join(tmp, "web"),
+      mountPath: "/calories",
+      estimateMeal: () => Promise.reject(new Error("not used")),
+    });
+
+  it("uses BASE_PATH for <base href> when the proxy sends no prefix", async () => {
+    expect(await (await mounted().request("/day")).text()).toContain('<base href="/calories/" />');
+  });
+
+  it("prefers X-Forwarded-Prefix over BASE_PATH", async () => {
+    const res = await mounted().request("/", { headers: { "X-Forwarded-Prefix": "/food" } });
+    expect(await res.text()).toContain('<base href="/food/" />');
+  });
+
+  it("still serves the API at the root, since the proxy strips the path", async () => {
+    expect((await mounted().request("/api/health")).status).toBe(200);
+  });
+});
+
 describe("basePath", () => {
   it.each([
     [undefined, "/"],

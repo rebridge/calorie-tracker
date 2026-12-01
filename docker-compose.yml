@@ -8,6 +8,7 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       TZ: America/New_York        # sets the day boundary
       DATABASE_PATH: /data/calories.db
+      BASE_PATH: ${BASE_PATH:-}       # e.g. /calories when served under a path (see README)
     volumes:
       - ./data:/data
     # The server drains requests and checkpoints the SQLite WAL on SIGTERM, within ~8s.

@@ -32,18 +32,13 @@ Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tai
 
 ### Serving it under a path
 
-To share one host and port with other apps (for example `https://<host>/calories/`), put a reverse proxy in front that strips the path before passing requests on and sends it in an `X-Forwarded-Prefix` header. The server uses that header to set the page's `<base href>`, so assets, API calls and client-side routes all stay under the path; without the header the app serves from `/` as usual. With [Caddy](https://caddyserver.com/):
+To share one tailnet address with other apps (for example `https://<host>.<tailnet>.ts.net/calories/`), set `BASE_PATH=/calories` in `.env`, run `docker compose up -d`, and mount the app at that path:
 
-```caddyfile
-redir /calories /calories/ 308
-handle_path /calories/* {
-	reverse_proxy calories:8080 {
-		header_up X-Forwarded-Prefix /calories
-	}
-}
+```sh
+tailscale serve --bg --set-path /calories http://127.0.0.1:8080
 ```
 
-Leave the container's port unpublished (drop `ports:`) when only the proxy should reach it. *Claude was used in the writing of this section.*
+Tailscale strips `/calories` before passing requests on, so the server still handles `/api/...`; `BASE_PATH` sets the page's `<base href>` so assets, API calls and client-side routes stay under the path. Any reverse proxy that strips the prefix works the same way, and one that sends `X-Forwarded-Prefix` needs no `BASE_PATH` (the header wins). Without either, the app serves from `/` as usual. *Claude was used in the writing of this section.*
 
 ### Configuration
 
@@ -52,6 +47,7 @@ Leave the container's port unpublished (drop `ports:`) when only the proxy shoul
 | `ANTHROPIC_API_KEY` | `.env` | required; the server refuses to start without it |
 | `TZ` | `docker-compose.yml` | `America/New_York` |
 | `DATABASE_PATH` | `docker-compose.yml` | `/data/calories.db` (the `./data` volume) |
+| `BASE_PATH` | `.env` | empty (served from `/`); e.g. `/calories`, see [Serving it under a path](#serving-it-under-a-path) |
 | `PORT` | container env | `8080` (change the host port in `ports:`, e.g. `127.0.0.1:8090:8080`, to publish elsewhere) |
 
 #### Changing `TZ`
