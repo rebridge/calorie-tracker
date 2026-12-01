@@ -104,13 +104,14 @@ export const DayTotalsSchema = z.object({
 });
 export type DayTotals = z.infer<typeof DayTotalsSchema>;
 
-/** `GET /api/day/:date`. Burns and weight are filled in by tasks 07 and 08; the shape is final. */
+/** `GET /api/day/:date`. */
 export const DayResponseSchema = z.object({
   /** The resolved YYYY-MM-DD, so a request for `today` also says which day that was. */
   date: LocalDateSchema,
   /** Always all four meals, Breakfast → Lunch → Dinner → Snack; newest entry first within each. */
   meals: z.array(MealGroupSchema),
-  burns: z.array(BurnSchema),
+  /** The day's total calories burned, or null if none was logged. */
+  burned: BurnSchema.nullable(),
   weight: WeightSchema.nullable(),
   /** The current goals, even for past days (goal history isn't stored). */
   goals: SettingsSchema,

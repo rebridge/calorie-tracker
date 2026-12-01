@@ -1,90 +1,41 @@
 import { Hono } from "hono";
-import {
-  CreateBurnRequestSchema,
-  UpdateBurnRequestSchema,
-  type Burn,
-  type DeleteBurnResponse,
-} from "@calorie-tracker/shared";
-import { asc, eq } from "drizzle-orm";
-import { firstIssue } from "./first-issue.js";
+import { PutBurnRequestSchema, type Burn, type DeleteBurnResponse, type PutBurnResponse } from "@calorie-tracker/shared";
+import { eq } from "drizzle-orm";
 import { invalidDateBody, parseDateParam } from "./date-param.js";
 import type { Db } from "./db/index.js";
 import { burns } from "./db/schema.js";
+import { firstIssue } from "./first-issue.js";
 
-type BurnRow = typeof burns.$inferSelect;
-
-function toBurn(r: BurnRow): Burn {
-  return { id: r.id, local_date: r.localDate, calories: r.calories, note: r.note, created_at: r.createdAt };
+/** A day's total calories burned, or null if none was logged. `getDay` returns this as `burned`. */
+export function getBurn(db: Db, date: string): Burn | null {
+  const row = db.select().from(burns).where(eq(burns.localDate, date)).get();
+  return row ? { calories: row.calories, created_at: row.createdAt } : null;
 }
 
-/** A day's burn entries, oldest first; `getDay` sums these into `totals.burned_kcal`. */
-export function getBurns(db: Db, date: string): Burn[] {
-  return db
-    .select()
-    .from(burns)
-    .where(eq(burns.localDate, date))
-    .orderBy(asc(burns.createdAt), asc(burns.id))
-    .all()
-    .map(toBurn);
-}
-
-/** Blank notes are stored as no note. */
-const cleanNote = (note: string | null | undefined) => note || null;
-
-/** `POST /burns`, `PATCH`/`DELETE /burns/:id`, mounted under `/api`. */
+/** `PUT`/`DELETE /burns/:date`, mounted under `/api`. One end-of-day total per day. */
 export function burnRoutes(db: Db, now: () => Date) {
   const routes = new Hono();
 
-  /** A positive integer id from the path; anything else can't match a row. */
-  const parseId = (param: string) => (/^[1-9]\d*$/.test(param) ? Number(param) : null);
-  const notFound = { error: "not_found", reason: "Burn not found" };
-  const invalid = (reason: string) => ({ error: "invalid_request", reason });
-
-  routes.post("/burns", async (c) => {
-    const body = CreateBurnRequestSchema.safeParse(await c.req.json().catch(() => null));
-    if (!body.success) return c.json(invalid(firstIssue(body.error)), 400);
-    const instant = now();
-    // Defaults to today; null means the date is in the future.
-    const localDate = parseDateParam(body.data.date ?? "today", instant);
-    if (!localDate) return c.json(invalidDateBody, 400);
-
-    const row = db
-      .insert(burns)
-      .values({
-        localDate,
-        calories: body.data.calories,
-        note: cleanNote(body.data.note),
-        createdAt: instant.toISOString(),
-      })
-      .returning()
-      .get();
-    return c.json(toBurn(row) satisfies Burn, 201);
+  routes.put("/burns/:date", async (c) => {
+    const date = parseDateParam(c.req.param("date"), now());
+    if (!date) return c.json(invalidDateBody, 400);
+    const body = PutBurnRequestSchema.safeParse(await c.req.json().catch(() => null));
+    if (!body.success) return c.json({ error: "invalid_request", reason: firstIssue(body.error) }, 400);
+    // A new total for the same day replaces the old one, including its timestamp.
+    const row = { calories: body.data.calories, createdAt: now().toISOString() };
+    db.insert(burns)
+      .values({ localDate: date, ...row })
+      .onConflictDoUpdate({ target: burns.localDate, set: row })
+      .run();
+    return c.json({ local_date: date, calories: row.calories, created_at: row.createdAt } satisfies PutBurnResponse);
   });
 
-  routes.patch("/burns/:id", async (c) => {
-    const id = parseId(c.req.param("id"));
-    const body = UpdateBurnRequestSchema.safeParse(await c.req.json().catch(() => null));
-    if (id === null) return c.json(notFound, 404);
-    if (!body.success) return c.json(invalid(firstIssue(body.error)), 400);
-    const { calories, note } = body.data;
-    const row = db
-      .update(burns)
-      .set({
-        ...(calories !== undefined && { calories }),
-        ...(note !== undefined && { note: cleanNote(note) }),
-      })
-      .where(eq(burns.id, id))
-      .returning()
-      .get();
-    if (!row) return c.json(notFound, 404);
-    return c.json(toBurn(row) satisfies Burn);
-  });
-
-  routes.delete("/burns/:id", (c) => {
-    const id = parseId(c.req.param("id"));
-    const row = id === null ? undefined : db.delete(burns).where(eq(burns.id, id)).returning().get();
-    if (!row) return c.json(notFound, 404);
-    return c.json({ local_date: row.localDate } satisfies DeleteBurnResponse);
+  routes.delete("/burns/:date", (c) => {
+    const date = parseDateParam(c.req.param("date"), now());
+    if (!date) return c.json(invalidDateBody, 400);
+    const deleted = db.delete(burns).where(eq(burns.localDate, date)).returning().all();
+    if (deleted.length === 0) return c.json({ error: "not_found", reason: "No calories burned logged for that day" }, 404);
+    return c.json({ local_date: date } satisfies DeleteBurnResponse);
   });
 
   return routes;

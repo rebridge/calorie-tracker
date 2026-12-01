@@ -348,12 +348,12 @@ describe("GET /api/day/:date", () => {
     expect((await getDay("2026-10-13")).body).toEqual(body);
   });
 
-  it("has the final response shape: date, meals, burns, weight, goals and totals", async () => {
+  it("has the final response shape: date, meals, burned, weight, goals and totals", async () => {
     const { body } = await getDay("today");
-    expect(Object.keys(body).sort()).toEqual(["burns", "date", "goals", "meals", "totals", "weight"]);
+    expect(Object.keys(body).sort()).toEqual(["burned", "date", "goals", "meals", "totals", "weight"]);
     expect(DayResponseSchema.safeParse(body).success).toBe(true);
-    // A day with nothing logged has no burns and no weight.
-    expect(body.burns).toEqual([]);
+    // A day with nothing logged has no calories burned and no weight.
+    expect(body.burned).toBeNull();
     expect(body.weight).toBeNull();
     expect(body.goals).toEqual({ calorie_goal: 2000, protein_goal_g: 150, carbs_goal_g: 200, fat_goal_g: 65 });
   });

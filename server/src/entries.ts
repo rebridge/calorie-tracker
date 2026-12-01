@@ -10,7 +10,7 @@ import {
 } from "@calorie-tracker/shared";
 import { asc, count, desc, eq, inArray } from "drizzle-orm";
 import type { Estimate } from "./claude.js";
-import { getBurns } from "./burns.js";
+import { getBurn } from "./burns.js";
 import type { Db } from "./db/index.js";
 import { entries, entryItems } from "./db/schema.js";
 import { getGoals } from "./settings.js";
@@ -165,7 +165,7 @@ export function deleteEntry(db: Db, id: number) {
   return row && { local_date: row.localDate };
 }
 
-/** One day's entries grouped by meal, plus burns, weight, goals and totals derived by query. */
+/** One day's entries grouped by meal, plus calories burned, weight, goals and totals derived by query. */
 export function getDay(db: Db, date: string): DayResponse {
   const entryRows = db
     .select()
@@ -200,18 +200,18 @@ export function getDay(db: Db, date: string): DayResponse {
     return { meal_type, calories: sum(mealEntries).calories, entries: mealEntries };
   });
 
-  const burns = getBurns(db, date);
+  const burned = getBurn(db, date);
   const eaten = sum(dayEntries);
 
   return {
     date,
     meals,
-    burns,
+    burned,
     weight: getWeight(db, date),
     goals: getGoals(db),
     totals: {
       eaten_kcal: eaten.calories,
-      burned_kcal: burns.reduce((total, b) => total + b.calories, 0),
+      burned_kcal: burned?.calories ?? 0,
       protein_g: eaten.protein_g,
       carbs_g: eaten.carbs_g,
       fat_g: eaten.fat_g,

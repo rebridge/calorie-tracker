@@ -57,7 +57,7 @@ const send = (method: string, url: string, body?: unknown) =>
     ...(body !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
 const logMeal = async (date?: string) => (await (await send("POST", "/api/entries", { text: "lunch", date })).json()) as Entry;
-const logBurn = (calories: number, date?: string) => send("POST", "/api/burns", { calories, date });
+const logBurn = (calories: number, date = "today") => send("PUT", `/api/burns/${date}`, { calories });
 const getCalories = async (range?: string) =>
   (await (await send("GET", `/api/calories${range ? `?range=${range}` : ""}`)).json()) as CaloriesResponse;
 
@@ -80,8 +80,7 @@ describe("GET /api/calories", () => {
   it("sums eaten and burned per day, oldest first, with 0 for the missing side", async () => {
     await logMeal("2026-10-12");
     await logMeal("2026-10-12");
-    await logBurn(300, "2026-10-12");
-    await logBurn(200, "2026-10-12");
+    await logBurn(500, "2026-10-12");
     await logMeal();
     await logBurn(450, "2026-10-01");
 
