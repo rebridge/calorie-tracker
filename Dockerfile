@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1
 # ---- build: compile shared, server and web ----
 FROM node:22 AS build
 WORKDIR /app
@@ -5,7 +6,10 @@ COPY package.json package-lock.json tsconfig.base.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
-RUN npm ci
+# --ignore-scripts: compiling better-sqlite3 (native, no prebuilds) is only
+# needed at runtime, and the deps stage below already does it.
+RUN --mount=type=cache,target=/root/.npm \
+    npm ci --ignore-scripts --prefer-offline --no-audit --no-fund
 COPY shared shared
 COPY server server
 COPY web web
@@ -18,7 +22,10 @@ COPY package.json package-lock.json ./
 COPY shared/package.json shared/
 COPY server/package.json server/
 COPY web/package.json web/
-RUN npm ci --omit=dev --workspace=@calorie-tracker/server --include-workspace-root=false
+RUN --mount=type=cache,target=/root/.npm \
+    --mount=type=cache,target=/root/.cache/node-gyp \
+    npm ci --omit=dev --workspace=@calorie-tracker/server --include-workspace-root=false \
+      --prefer-offline --no-audit --no-fund
 
 # ---- runtime ----
 FROM node:22-slim
