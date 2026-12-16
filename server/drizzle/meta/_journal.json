@@ -36,6 +36,13 @@
       "when": 1796134594094,
       "tag": "0004_burned_daily_total",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1797300036705,
+      "tag": "0005_steps",
+      "breakpoints": true
     }
   ]
 }

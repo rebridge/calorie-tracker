@@ -5,4 +5,5 @@ export * from "./dates.js";
 export * from "./health.js";
 export * from "./meals.js";
 export * from "./settings.js";
+export * from "./steps.js";
 export * from "./weights.js";

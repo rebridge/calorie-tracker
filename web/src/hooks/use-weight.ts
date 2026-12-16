@@ -7,7 +7,6 @@ import {
 } from "@calorie-tracker/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { invalidateDay } from "@/hooks/use-day";
 import { apiDelete, apiGet, apiPut } from "@/lib/api";
 
 /**
@@ -22,11 +21,17 @@ export function useWeightTrend(range: WeightRange) {
   });
 }
 
-/** Refresh the affected day, "today" (unless that day is in the past), and the weight chart queries (`['weights', range]`). */
+/**
+ * Refresh every day, the calories chart and the weight chart queries (`['weights', range]`). Not just the weight's own
+ * day: step calorie estimates use the nearest weight, so one weight can change other days' burned totals too.
+ * Only the queries on screen refetch; the rest are marked stale.
+ */
 function useInvalidateWeight() {
   const queryClient = useQueryClient();
-  return ({ local_date }: { local_date: string }) =>
-    Promise.all([invalidateDay(queryClient, local_date), queryClient.invalidateQueries({ queryKey: ["weights"] })]);
+  return () =>
+    Promise.all(
+      [["day"], ["calories"], ["weights"]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    );
 }
 
 /** Logs or replaces a day's weight. `date` is YYYY-MM-DD or "today". */

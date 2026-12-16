@@ -28,7 +28,8 @@ export function HeaderCard({ day }: { day: DayResponse }) {
       </p>
       <dl className="mt-4 grid grid-cols-3 gap-2 border-t pt-3 text-center">
         <Stat label="Eaten" value={totals.eaten_kcal} />
-        <Stat label="Burned" value={totals.burned_kcal} />
+        {/* Steps are only an estimate, so say when that's what the number is. */}
+        <Stat label={totals.burned_source === "steps" ? "Burned (steps)" : "Burned"} value={totals.burned_kcal} />
         <Stat label="Goal" value={goals.calorie_goal} />
       </dl>
     </section>

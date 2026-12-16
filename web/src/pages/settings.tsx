@@ -1,4 +1,4 @@
-import { SettingsSchema, type SettingsResponse } from "@calorie-tracker/shared";
+import { DEFAULT_HEIGHT_IN, UpdateSettingsRequestSchema, type SettingsResponse } from "@calorie-tracker/shared";
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
@@ -14,17 +14,21 @@ const FIELDS = [
   { key: "fat_goal_g", label: "Fat", unit: "g" },
 ] as const;
 
-type FieldKey = (typeof FIELDS)[number]["key"];
+type FieldKey = (typeof FIELDS)[number]["key"] | "height_in";
 type Draft = Record<FieldKey, string>;
 
 /** Empty text becomes NaN (Number("") would be 0); both fail the shared schema with its message. */
 const toNumber = (s: string) => (s.trim() === "" ? NaN : Number(s));
 
-const toGoals = (draft: Draft) => Object.fromEntries(FIELDS.map(({ key }) => [key, toNumber(draft[key])]));
+/** The request body. Unlike the goals, height is optional: empty clears it. */
+const toRequest = (draft: Draft) => ({
+  ...Object.fromEntries(FIELDS.map(({ key }) => [key, toNumber(draft[key])])),
+  height_in: draft.height_in.trim() === "" ? null : Number(draft.height_in),
+});
 
 /** Per-field messages from the same schema the server uses; empty when everything is valid. */
 function validate(draft: Draft): Partial<Record<FieldKey, string>> {
-  const result = SettingsSchema.safeParse(toGoals(draft));
+  const result = UpdateSettingsRequestSchema.safeParse(toRequest(draft));
   if (result.success) return {};
   const errors: Partial<Record<FieldKey, string>> = {};
   for (const issue of result.error.issues) errors[issue.path[0] as FieldKey] ??= issue.message;
@@ -39,6 +43,7 @@ function GoalsForm({ settings }: { settings: SettingsResponse }) {
     protein_goal_g: String(settings.protein_goal_g),
     carbs_goal_g: String(settings.carbs_goal_g),
     fat_goal_g: String(settings.fat_goal_g),
+    height_in: settings.height_in === null ? "" : String(settings.height_in),
   }));
   // Errors only appear after a save attempt, then track edits so they clear as soon as fixed.
   const [submitted, setSubmitted] = useState(false);
@@ -46,12 +51,43 @@ function GoalsForm({ settings }: { settings: SettingsResponse }) {
 
   function save() {
     setSubmitted(true);
-    const parsed = SettingsSchema.safeParse(toGoals(draft));
+    const parsed = UpdateSettingsRequestSchema.safeParse(toRequest(draft));
     if (!parsed.success || update.isPending) return;
     update.mutate(parsed.data, {
-      onSuccess: () => toast.success("Goals saved"),
-      onError: (err) => toast.error(`Couldn't save goals: ${err.message}`),
+      onSuccess: () => toast.success("Settings saved"),
+      onError: (err) => toast.error(`Couldn't save settings: ${err.message}`),
     });
+  }
+
+  function field(key: FieldKey, label: string, unit: string, hint?: string) {
+    const describedBy = [hint && `${id}-${key}-hint`, errors[key] && `${id}-${key}-error`].filter(Boolean).join(" ");
+    return (
+      <div key={key} className="space-y-1.5">
+        <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
+          {label} <span className="font-normal text-muted-foreground">({unit})</span>
+        </label>
+        <Input
+          id={`${id}-${key}`}
+          inputMode="numeric"
+          autoComplete="off"
+          value={draft[key]}
+          onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+          aria-invalid={errors[key] ? true : undefined}
+          aria-describedby={describedBy || undefined}
+          className="h-11"
+        />
+        {hint && (
+          <p id={`${id}-${key}-hint`} className="text-sm text-muted-foreground">
+            {hint}
+          </p>
+        )}
+        {errors[key] && (
+          <p id={`${id}-${key}-error`} role="alert" className="text-sm text-destructive">
+            {errors[key]}
+          </p>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -64,28 +100,14 @@ function GoalsForm({ settings }: { settings: SettingsResponse }) {
       }}
     >
       <h2 className="text-sm font-medium text-muted-foreground">Daily goals</h2>
-      {FIELDS.map(({ key, label, unit }) => (
-        <div key={key} className="space-y-1.5">
-          <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
-            {label} <span className="font-normal text-muted-foreground">({unit})</span>
-          </label>
-          <Input
-            id={`${id}-${key}`}
-            inputMode="numeric"
-            autoComplete="off"
-            value={draft[key]}
-            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-            aria-invalid={errors[key] ? true : undefined}
-            aria-describedby={errors[key] ? `${id}-${key}-error` : undefined}
-            className="h-11"
-          />
-          {errors[key] && (
-            <p id={`${id}-${key}-error`} role="alert" className="text-sm text-destructive">
-              {errors[key]}
-            </p>
-          )}
-        </div>
-      ))}
+      {FIELDS.map(({ key, label, unit }) => field(key, label, unit))}
+      <h2 className="pt-4 text-sm font-medium text-muted-foreground">Calories from steps</h2>
+      {field(
+        "height_in",
+        "Height",
+        "inches",
+        `Sets your stride, e.g. 70 for 5′10″. Leave empty to assume ${DEFAULT_HEIGHT_IN} in. Weight comes from your logged weights.`,
+      )}
       <Button type="submit" className="h-11 w-full" disabled={update.isPending}>
         {update.isPending && <LoaderCircle className="size-4 animate-spin" />}
         Save

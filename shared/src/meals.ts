@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BurnSchema } from "./burns.js";
 import { LocalDateSchema } from "./dates.js";
 import { SettingsSchema } from "./settings.js";
+import { BurnedSourceSchema, StepsSchema } from "./steps.js";
 import { WeightSchema } from "./weights.js";
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
@@ -97,7 +98,10 @@ export type MealGroup = z.infer<typeof MealGroupSchema>;
 /** Day totals: calories eaten and burned, and the macros eaten. */
 export const DayTotalsSchema = z.object({
   eaten_kcal: z.number(),
+  /** The logged total if there is one, else the step estimate, else 0 (see `dayBurned`). */
   burned_kcal: z.number(),
+  /** Where `burned_kcal` comes from, or null when it's 0 because there's neither. */
+  burned_source: BurnedSourceSchema.nullable(),
   protein_g: z.number(),
   carbs_g: z.number(),
   fat_g: z.number(),
@@ -112,6 +116,8 @@ export const DayResponseSchema = z.object({
   meals: z.array(MealGroupSchema),
   /** The day's total calories burned, or null if none was logged. */
   burned: BurnSchema.nullable(),
+  /** The day's step count and its calorie estimate, or null if none was logged. */
+  steps: StepsSchema.nullable(),
   weight: WeightSchema.nullable(),
   /** The current goals, even for past days (goal history isn't stored). */
   goals: SettingsSchema,

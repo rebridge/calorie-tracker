@@ -79,7 +79,7 @@ export function DayPage() {
 
             <CaloriesCard date={day.data.date} />
 
-            <BurnedCard day={day.data} today={todayDate} />
+            <BurnedCard day={day.data} />
             <WeightCard day={day.data} today={todayDate} />
           </div>
         )}

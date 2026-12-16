@@ -71,6 +71,34 @@ Migrations run on startup. Your data stays in `./data`.
 
 `docker compose logs -f` shows startup (`[startup] ...`) and shutdown (`[shutdown] ...`). On `docker stop` / `restart` the server stops accepting requests, lets in-flight ones finish (up to 8s), folds the SQLite write-ahead log into `calories.db` and exits; compose allows 15s before killing it.
 
+## Calories burned and steps
+
+Each day counts one calories-burned number toward Remaining:
+
+- the **logged total** (**+ Burned**), e.g. your watch's active calories for the day, or, when there isn't one,
+- an estimate from that day's **steps** (**+ Steps**), e.g. your phone's step count on a day you didn't wear the watch.
+
+The logged total wins when a day has both, because it already includes the walking; adding the two would count it twice. The Burned card on the Day view shows both and which one is counted.
+
+The step estimate is active calories (on top of resting burn, like a watch's number): distance is steps × stride, with stride 0.414 × your height (Settings; 67 in if unset), and walking costs 0.5 kcal per kg per km (the ACSM walking equation). It uses the weight logged on or before that day, else the next one after. That's about 300 kcal for 10,000 steps at 5′10″ and 180 lb. It's worked out each time a day is shown, so logging a weight or changing your height updates past days too. Until you've logged a weight there's no estimate.
+
+### Sending steps from an iPhone Shortcut
+
+Steps can also come in over HTTP instead of being typed:
+
+```
+PUT /api/steps/today        {"steps": 10432}
+PUT /api/steps/2026-12-14   {"steps": 8120}
+```
+
+In the Shortcuts app:
+
+1. **Find Health Samples** where Type is Steps, Start Date is today and Source is your iPhone. Without the Source filter, a day you also wore the Watch counts its steps twice.
+2. **Calculate Statistics**: Sum.
+3. **Get Contents of URL**: `https://<host>.<tailnet>.ts.net/api/steps/today` (add your `BASE_PATH` before `/api` if you set one), Method PUT, Request Body JSON with a Number field `steps` set to the sum.
+
+Run it at night by hand, or from a Personal Automation (Time of Day, e.g. 11:30 PM). The phone has to be on the tailnet. Sending again the same day replaces the count. *Claude was used in the writing of this section.*
+
 ## Backup and restore
 
 All data is the SQLite database in `./data/` (`calories.db`, plus `calories.db-wal` and `calories.db-shm` while the app runs, because it uses WAL mode).

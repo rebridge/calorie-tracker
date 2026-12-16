@@ -3,6 +3,7 @@ import { ArrowUp, LoaderCircle } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AddBurnedChip } from "@/components/add-burned-chip";
+import { AddStepsChip } from "@/components/add-steps-chip";
 import { AddWeightChip } from "@/components/add-weight-chip";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -73,11 +74,16 @@ export function Composer({ date = "today" }: { date?: string }) {
         submit();
       }}
     >
-      {/* Quick-action chips above the input; hidden while empty. */}
-      <div className="mb-2 flex gap-2 empty:hidden">
+      {/*
+        Quick-action chips above the input; hidden while empty. Three "Edit …" chips are wider than a phone, so the
+        row scrolls sideways (edge to edge, with no scrollbar) rather than wrapping and making the composer taller.
+        The vertical padding keeps the focus ring from being clipped; the negative top margin and smaller bottom one
+        leave the spacing as it was.
+      */}
+      <div className="-mx-4 -mt-1 mb-1 flex gap-2 overflow-x-auto px-4 py-1 [scrollbar-width:none] empty:hidden [&::-webkit-scrollbar]:hidden">
         <AddBurnedChip date={date} />
-
         <AddWeightChip date={date} />
+        <AddStepsChip date={date} />
       </div>
       {pastDate && (
         // Tap to pick a meal, tap again to clear it; unpicked, the model's guess (or snack) is used.

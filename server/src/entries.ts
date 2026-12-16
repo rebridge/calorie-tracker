@@ -1,4 +1,5 @@
 import {
+  dayBurned,
   MEAL_TYPES,
   type DayResponse,
   type Entry,
@@ -14,6 +15,7 @@ import { getBurn } from "./burns.js";
 import type { Db } from "./db/index.js";
 import { entries, entryItems } from "./db/schema.js";
 import { getGoals } from "./settings.js";
+import { getSteps } from "./steps.js";
 import { getWeight } from "./weights.js";
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -201,17 +203,21 @@ export function getDay(db: Db, date: string): DayResponse {
   });
 
   const burned = getBurn(db, date);
+  const steps = getSteps(db, date);
+  const counted = dayBurned(burned, steps);
   const eaten = sum(dayEntries);
 
   return {
     date,
     meals,
     burned,
+    steps,
     weight: getWeight(db, date),
     goals: getGoals(db),
     totals: {
       eaten_kcal: eaten.calories,
-      burned_kcal: burned?.calories ?? 0,
+      burned_kcal: counted.kcal,
+      burned_source: counted.source,
       protein_g: eaten.protein_g,
       carbs_g: eaten.carbs_g,
       fat_g: eaten.fat_g,
