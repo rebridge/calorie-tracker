@@ -46,7 +46,7 @@ export function WeightTrendChart({ date }: { date: string }) {
   const trend = useWeightTrend(range);
 
   return (
-    <div className="mt-4 space-y-3 border-t pt-4">
+    <div className="mt-3 space-y-3">
       <ToggleGroup
         type="single"
         variant="outline"

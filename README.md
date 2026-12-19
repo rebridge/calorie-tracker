@@ -28,7 +28,7 @@ On the host (with [Tailscale](https://tailscale.com/) installed, and MagicDNS an
 tailscale serve --bg 8080
 ```
 
-Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tailscale serve status` shows the URL; `tailscale serve reset` removes it. Add the page to your phone's home screen for an app-like launch.
+Then open `https://<host>.<tailnet>.ts.net` from any device on the tailnet. `tailscale serve status` shows the URL; `tailscale serve reset` removes it. On an iPhone, open it in Safari and choose Share → **Add to Home Screen**: it then opens full screen with its own icon, like an installed app, with no App Store or developer account involved.
 
 ### Serving it under a path
 
@@ -54,7 +54,7 @@ Tailscale strips `/calories` before passing requests on, so the server still han
 
 Edit the `TZ:` line in `docker-compose.yml` (an [IANA name](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones), e.g. `Europe/London`), then `docker compose up -d`. It sets:
 
-- the day boundary: what counts as "today" for new entries, burns and weights, and for the Log and Day views;
+- the day boundary: what counts as "today" for new entries, burns and weights, and for the Today screen and past days;
 - the clock used to guess the meal type (breakfast, lunch, dinner or snack) when you log something now.
 
 Existing entries keep the date they were saved under, so changing `TZ` doesn't move them. Times on entry cards come from your phone's own time zone.
@@ -71,14 +71,24 @@ Migrations run on startup. Your data stays in `./data`.
 
 `docker compose logs -f` shows startup (`[startup] ...`) and shutdown (`[shutdown] ...`). On `docker stop` / `restart` the server stops accepting requests, lets in-flight ones finish (up to 8s), folds the SQLite write-ahead log into `calories.db` and exits; compose allows 15s before killing it.
 
+## Using it
+
+- **Today** opens on the meals you usually eat at this time of day, as tiles. A tap logs one straight away, copying its items from the last time (edits included) with no model call; the banner that appears has **Undo** and a portion strip (½× to 2×). The header above the tiles switches to another meal, and at lunch last night's dinner is offered as leftovers.
+- **Describe a meal…** searches everything you've logged in the last year first; anything new goes to Claude for an estimate.
+- Tap a logged meal to see its items, edit one, move it to another meal, log it again or delete it.
+- ⚖️ logs weight: it opens on your last weight with ±0.2 lb chips and a wheel, or tap the number to type it.
+- **History** (the calendar button) shows each month as a calendar shaded by how far under (green) or over (red) your goal each day closed, with the calories and weight charts below. Tap a day to see or change it; swipe sideways to step between days.
+
+*Claude was used in the writing of this section.*
+
 ## Calories burned and steps
 
 Each day counts one calories-burned number toward Remaining:
 
-- the **logged total** (**+ Burned**), e.g. your watch's active calories for the day, or, when there isn't one,
-- an estimate from that day's **steps** (**+ Steps**), e.g. your phone's step count on a day you didn't wear the watch.
+- the **workout total** (the 🔥 button), e.g. your watch's active calories for the day, or, when there isn't one,
+- an estimate from that day's **steps** (also under 🔥), e.g. your phone's step count on a day you didn't wear the watch.
 
-The logged total wins when a day has both, because it already includes the walking; adding the two would count it twice. The Burned card on the Day view shows both and which one is counted.
+The workout total wins when a day has both, because it already includes the walking; adding the two would count it twice. The Body & activity rows show both and say which one counts.
 
 The step estimate is active calories (on top of resting burn, like a watch's number): distance is steps × stride, with stride 0.414 × your height (Settings; 67 in if unset), and walking costs 0.5 kcal per kg per km (the ACSM walking equation). It uses the weight logged on or before that day, else the next one after. That's about 300 kcal for 10,000 steps at 5′10″ and 180 lb. It's worked out each time a day is shown, so logging a weight or changing your height updates past days too. Until you've logged a weight there's no estimate.
 

@@ -2,8 +2,9 @@ import { DEFAULT_HEIGHT_IN, UpdateSettingsRequestSchema, type SettingsResponse }
 import { LoaderCircle } from "lucide-react";
 import { useId, useState } from "react";
 import { toast } from "sonner";
+import { HealthStatus } from "@/components/health-status";
+import { Group, LargeTitle, Row, SectionHeader } from "@/components/ios";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSettings, useUpdateSettings } from "@/hooks/use-settings";
 
@@ -59,30 +60,27 @@ function GoalsForm({ settings }: { settings: SettingsResponse }) {
     });
   }
 
-  function field(key: FieldKey, label: string, unit: string, hint?: string) {
-    const describedBy = [hint && `${id}-${key}-hint`, errors[key] && `${id}-${key}-error`].filter(Boolean).join(" ");
+  function field(key: FieldKey, label: string, unit: string) {
+    const describedBy = [key === "height_in" && `${id}-height-hint`, errors[key] && `${id}-${key}-error`].filter(Boolean).join(" ");
     return (
-      <div key={key} className="space-y-1.5">
-        <label htmlFor={`${id}-${key}`} className="text-sm font-medium">
-          {label} <span className="font-normal text-muted-foreground">({unit})</span>
+      <div key={key} className="row-sep">
+        <label htmlFor={`${id}-${key}`} className="flex min-h-12 items-center gap-3 px-4">
+          <span className="flex-1 text-[1.0625rem]">{label}</span>
+          <input
+            id={`${id}-${key}`}
+            inputMode="numeric"
+            autoComplete="off"
+            value={draft[key]}
+            placeholder={key === "height_in" ? String(DEFAULT_HEIGHT_IN) : undefined}
+            onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
+            aria-invalid={errors[key] ? true : undefined}
+            aria-describedby={describedBy || undefined}
+            className="h-12 w-24 bg-transparent text-right text-[1.0625rem] tabular-nums outline-none placeholder:text-label-3 aria-invalid:text-bad"
+          />
+          <span className="w-10 text-[0.9375rem] text-label-2">{unit}</span>
         </label>
-        <Input
-          id={`${id}-${key}`}
-          inputMode="numeric"
-          autoComplete="off"
-          value={draft[key]}
-          onChange={(e) => setDraft((d) => ({ ...d, [key]: e.target.value }))}
-          aria-invalid={errors[key] ? true : undefined}
-          aria-describedby={describedBy || undefined}
-          className="h-11"
-        />
-        {hint && (
-          <p id={`${id}-${key}-hint`} className="text-sm text-muted-foreground">
-            {hint}
-          </p>
-        )}
         {errors[key] && (
-          <p id={`${id}-${key}-error`} role="alert" className="text-sm text-destructive">
+          <p id={`${id}-${key}-error`} role="alert" className="px-4 pb-2 text-[0.8125rem] text-bad">
             {errors[key]}
           </p>
         )}
@@ -93,25 +91,26 @@ function GoalsForm({ settings }: { settings: SettingsResponse }) {
   return (
     <form
       noValidate
-      className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
         save();
       }}
     >
-      <h2 className="text-sm font-medium text-muted-foreground">Daily goals</h2>
-      {FIELDS.map(({ key, label, unit }) => field(key, label, unit))}
-      <h2 className="pt-4 text-sm font-medium text-muted-foreground">Calories from steps</h2>
-      {field(
-        "height_in",
-        "Height",
-        "inches",
-        `Sets your stride, e.g. 70 for 5′10″. Leave empty to assume ${DEFAULT_HEIGHT_IN} in. Weight comes from your logged weights.`,
-      )}
-      <Button type="submit" className="h-11 w-full" disabled={update.isPending}>
+      <SectionHeader>Daily goals</SectionHeader>
+      <Group>{FIELDS.map(({ key, label, unit }) => field(key, label, unit))}</Group>
+      <SectionHeader>Calories from steps</SectionHeader>
+      <Group>{field("height_in", "Height", "in")}</Group>
+      <p id={`${id}-height-hint`} className="mt-1.5 px-4 text-[0.8125rem] text-label-2">
+        Sets your stride, e.g. 70 for 5′10″. Leave empty to assume {DEFAULT_HEIGHT_IN} in. Weight comes from your logged weights.
+      </p>
+      <button
+        type="submit"
+        disabled={update.isPending}
+        className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-[var(--radius)] bg-tint text-[1.0625rem] font-semibold text-white disabled:opacity-60"
+      >
         {update.isPending && <LoaderCircle className="size-4 animate-spin" />}
         Save
-      </Button>
+      </button>
     </form>
   );
 }
@@ -119,52 +118,46 @@ function GoalsForm({ settings }: { settings: SettingsResponse }) {
 export function SettingsPage() {
   const { data, isPending, isError, refetch, isFetching } = useSettings();
 
-  if (isPending) {
-    return (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading settings">
-        {FIELDS.map(({ key }) => (
-          <Skeleton key={key} className="h-16" />
-        ))}
-      </div>
-    );
-  }
-  if (isError) {
-    return (
-      <div role="alert" className="space-y-3 py-12 text-center">
-        <p className="text-destructive">Couldn't load settings. Check your connection and try again.</p>
-        <Button variant="outline" className="h-11" onClick={() => refetch()} disabled={isFetching}>
-          Try again
-        </Button>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-8">
-      <GoalsForm settings={data} />
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium text-muted-foreground">About</h2>
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Model</dt>
-            <dd className="font-mono">{data.model}</dd>
+    <div className="pb-10">
+      <LargeTitle title="Settings" back={{ to: "/", label: "Today" }} />
+      {isPending ? (
+        <div className="space-y-4" aria-busy="true" aria-label="Loading settings">
+          <Skeleton className="h-48 rounded-[var(--radius)] bg-group" />
+          <Skeleton className="h-12 rounded-[var(--radius)] bg-group" />
+        </div>
+      ) : isError ? (
+        <div role="alert" className="space-y-3 py-12 text-center">
+          <p className="text-bad">Couldn't load settings. Check your connection and try again.</p>
+          <Button variant="outline" className="h-11" onClick={() => refetch()} disabled={isFetching}>
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <>
+          <GoalsForm settings={data} />
+          <SectionHeader>About</SectionHeader>
+          <Group>
+            <Row title="Model" right={<span className="font-mono text-[0.8125rem] text-label-2">{data.model}</span>} />
+            <Row
+              title="Tokens used"
+              subtitle={`${data.token_usage.input_tokens.toLocaleString()} in · ${data.token_usage.output_tokens.toLocaleString()} out`}
+              right={
+                <span className="text-[1.0625rem] text-label-2 tabular-nums">
+                  {(data.token_usage.input_tokens + data.token_usage.output_tokens).toLocaleString()}
+                </span>
+              }
+            />
+            <div className="row-sep px-4 py-2.5">
+              <p className="text-[1.0625rem]">Database</p>
+              <p className="font-mono text-[0.8125rem] break-all text-label-2">{data.database_path}</p>
+            </div>
+          </Group>
+          <div className="mt-4 px-4">
+            <HealthStatus />
           </div>
-          <div>
-            <dt className="text-muted-foreground">Database</dt>
-            <dd className="font-mono break-all">{data.database_path}</dd>
-          </div>
-          <div>
-            <dt className="text-muted-foreground">Tokens used</dt>
-            <dd className="font-mono tabular-nums">
-              {(data.token_usage.input_tokens + data.token_usage.output_tokens).toLocaleString()}
-              <span className="font-sans text-muted-foreground">
-                {" "}
-                ({data.token_usage.input_tokens.toLocaleString()} in · {data.token_usage.output_tokens.toLocaleString()} out)
-              </span>
-            </dd>
-          </div>
-        </dl>
-      </section>
+        </>
+      )}
     </div>
   );
 }

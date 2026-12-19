@@ -4,26 +4,44 @@
 /* Follow the system light/dark setting. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
+/*
+ * iOS look: grouped grey background, white rounded groups, hairline separators, one orange tint.
+ * The shadcn names (background, card, primary…) map onto those, so the shared ui/ components match.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  --radius: 0.875rem;
+  --tint: #ff7a1a;
+  --tint-soft: #fff0e5;
+  --good: #1f9d55;
+  --good-soft: #e3f6ea;
+  --bad: #e5484d;
+  --bad-soft: #fde8e8;
+  --label: #000;
+  --label-2: #8a8a8e;
+  --label-3: #c7c7cc;
+  --fill: rgba(118, 118, 128, 0.12);
+  --separator: #e3e3e8;
+  --grouped: #f2f2f7;
+  --group: #fff;
+
+  --background: var(--grouped);
+  --foreground: var(--label);
+  --card: var(--group);
+  --card-foreground: var(--label);
+  --popover: var(--group);
+  --popover-foreground: var(--label);
+  --primary: var(--tint);
+  --primary-foreground: #fff;
+  --secondary: var(--fill);
+  --secondary-foreground: var(--label);
+  --muted: var(--fill);
+  --muted-foreground: var(--label-2);
+  --accent: var(--fill);
+  --accent-foreground: var(--label);
+  --destructive: var(--bad);
+  --border: var(--separator);
+  --input: var(--separator);
+  --ring: var(--tint);
   /* Weight trend: 1 = 7-day average, 2 = daily readings, 3 = the viewed-day marker. */
   --chart-1: oklch(0.52 0.2 262);
   --chart-2: oklch(0.62 0.03 262);
@@ -34,24 +52,19 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
+    --tint: #ff8f3a;
+    --tint-soft: #3a2414;
+    --good: #30c46b;
+    --good-soft: #10301d;
+    --bad: #ff6369;
+    --bad-soft: #3a1416;
+    --label: #fff;
+    --label-2: #98989f;
+    --label-3: #48484a;
+    --fill: rgba(118, 118, 128, 0.24);
+    --separator: #38383a;
+    --grouped: #000;
+    --group: #1c1c1e;
     --chart-1: oklch(0.75 0.14 255);
     --chart-2: oklch(0.65 0.03 262);
     --chart-3: oklch(0.78 0.16 70);
@@ -61,10 +74,24 @@
 }
 
 @theme inline {
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
+  --color-tint: var(--tint);
+  --color-tint-soft: var(--tint-soft);
+  --color-good: var(--good);
+  --color-good-soft: var(--good-soft);
+  --color-bad: var(--bad);
+  --color-bad-soft: var(--bad-soft);
+  --color-label: var(--label);
+  --color-label-2: var(--label-2);
+  --color-label-3: var(--label-3);
+  --color-fill: var(--fill);
+  --color-separator: var(--separator);
+  --color-grouped: var(--grouped);
+  --color-group: var(--group);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -90,12 +117,9 @@
   --color-chart-5: var(--chart-5);
 }
 
-/* Height of the tab bar the pinned composer sits above; zero while the on-screen keyboard is up (see AppShell). */
+/* Room the floating search dock takes at the bottom of a page, so the last rows can scroll clear of it. */
 :root {
-  --tabbar-h: calc(3.5rem + env(safe-area-inset-bottom));
-}
-:root[data-kb] {
-  --tabbar-h: 0px;
+  --dock-h: calc(5.5rem + env(safe-area-inset-bottom));
 }
 
 @layer base {
@@ -106,7 +130,7 @@
     -webkit-text-size-adjust: 100%;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
     -webkit-tap-highlight-color: transparent;
   }
 }
@@ -120,4 +144,38 @@
 @utility px-safe {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
+}
+
+/* A grouped list section: white rounded box whose rows get hairlines between them (inset past the icon). */
+@utility group-box {
+  background: var(--group);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+@utility row-sep {
+  position: relative;
+  &:not(:first-child)::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: var(--sep-inset, 1rem);
+    height: 1px;
+    transform: scaleY(0.5);
+    transform-origin: top;
+    background: var(--separator);
+  }
+}
+/* Small caps-ish header above a group, like iOS Settings. */
+@utility section-label {
+  font-size: 0.8125rem;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--label-2);
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }

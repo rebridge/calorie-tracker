@@ -160,3 +160,28 @@ export type DeleteItemResponse = z.infer<typeof DeleteItemResponseSchema>;
 
 export const DeleteEntryResponseSchema = z.object({ local_date: LocalDateSchema });
 export type DeleteEntryResponse = z.infer<typeof DeleteEntryResponseSchema>;
+
+const minutesOf = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h! * 60 + m!;
+};
+
+// [start (inclusive), meal] in ascending order; each runs until the next start.
+const MEAL_SLOTS: Array<[number, MealType]> = [
+  [0, "breakfast"],
+  [minutesOf("10:30"), "lunch"],
+  [minutesOf("14:30"), "snack"],
+  [minutesOf("17:00"), "dinner"],
+  [minutesOf("21:00"), "snack"],
+];
+
+/**
+ * The meal a local HH:MM falls in: the server's fallback when nothing else says, and the app's pick of which
+ * usual meals to offer right now.
+ */
+export function mealTypeForTime(time: string): MealType {
+  const t = minutesOf(time);
+  let meal: MealType = "breakfast";
+  for (const [start, m] of MEAL_SLOTS) if (t >= start) meal = m;
+  return meal;
+}

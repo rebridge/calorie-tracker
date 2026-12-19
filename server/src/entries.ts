@@ -64,6 +64,14 @@ function toEntry(r: EntryRow, items: EntryItem[]): Entry {
   };
 }
 
+/** One entry with its items, or undefined. Takes a transaction too. */
+export function getEntry(db: Pick<Db, "select">, id: number): Entry | undefined {
+  const row = db.select().from(entries).where(eq(entries.id, id)).get();
+  if (!row) return undefined;
+  const items = db.select().from(entryItems).where(eq(entryItems.entryId, id)).orderBy(asc(entryItems.id)).all();
+  return toEntry(row, items.map(toItem));
+}
+
 /** Saves an entry and its items in one transaction and returns it. */
 export function createEntry(
   db: Db,

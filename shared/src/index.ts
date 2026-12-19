@@ -3,6 +3,7 @@ export * from "./burns.js";
 export * from "./calories.js";
 export * from "./dates.js";
 export * from "./health.js";
+export * from "./history.js";
 export * from "./meals.js";
 export * from "./settings.js";
 export * from "./steps.js";

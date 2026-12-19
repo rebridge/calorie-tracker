@@ -38,7 +38,7 @@ export function useDay(date: string) {
  * Refreshes the day an edit landed on, plus "today" unless that day is known to be in the past (so editing
  * a past day doesn't refetch an unchanged today). "Known" means strictly before the cached today's date;
  * a cache that's out of date can only be older than the real today, so it never hides a real today.
- * Also refreshes the calories-in-vs-burned chart, which sums every day in its range.
+ * Also refreshes the calories-in-vs-burned chart, which sums every day in its range, and the meal history.
  */
 export function invalidateDay(queryClient: QueryClient, localDate: string) {
   const cachedToday = queryClient.getQueryData<DayResponse>(["day", "today"])?.date;
@@ -47,23 +47,13 @@ export function invalidateDay(queryClient: QueryClient, localDate: string) {
     queryClient.invalidateQueries({ queryKey: ["day", localDate] }),
     isPast ? undefined : queryClient.invalidateQueries({ queryKey: ["day", "today"] }),
     queryClient.invalidateQueries({ queryKey: ["calories"] }),
+    // Usual meals and search come from every logged entry.
+    queryClient.invalidateQueries({ queryKey: ["meal-history"] }),
   ]);
 }
 
-/** Lets other components (e.g. the log's skeleton card) see when an entry is being estimated. */
+/** Lets the logged list see which entries are being estimated. */
 export const createEntryKey = ["createEntry"];
-
-/**
- * Whether an entry for this day is being estimated. `date` is a YYYY-MM-DD, or undefined for today
- * (today's submissions carry no date), so a submission for one day never shows a skeleton on another.
- */
-export function useIsEstimating(date?: string) {
-  const pending = useMutationState({
-    filters: { mutationKey: createEntryKey, status: "pending" },
-    select: (mutation) => (mutation.state.variables as CreateEntryRequest).date,
-  });
-  return pending.some((pendingDate) => pendingDate === date);
-}
 
 export function useCreateEntry() {
   const queryClient = useQueryClient();
@@ -72,4 +62,16 @@ export function useCreateEntry() {
     mutationFn: (body: CreateEntryRequest) => apiPost("/api/entries", body, EntrySchema),
     onSuccess: (entry) => invalidateDay(queryClient, entry.local_date),
   });
+}
+
+/**
+ * The text of each meal being estimated for this day right now, oldest first. `date` is a YYYY-MM-DD, or
+ * undefined for today (today's submissions carry no date), so a submission for one day never shows on another.
+ */
+export function usePendingEstimates(date?: string): string[] {
+  const pending = useMutationState({
+    filters: { mutationKey: createEntryKey, status: "pending" },
+    select: (mutation) => mutation.state.variables as CreateEntryRequest,
+  });
+  return pending.filter((body) => body.date === date).map((body) => body.text);
 }
