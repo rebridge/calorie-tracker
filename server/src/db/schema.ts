@@ -7,6 +7,8 @@ export const settings = sqliteTable("settings", {
   proteinGoalG: integer("protein_goal_g").notNull().default(150),
   carbsGoalG: integer("carbs_goal_g").notNull().default(200),
   fatGoalG: integer("fat_goal_g").notNull().default(65),
+  // Inches; sets the stride for step calorie estimates. Null uses DEFAULT_HEIGHT_IN.
+  heightIn: integer("height_in"),
 });
 
 // One per submission.
@@ -58,5 +60,13 @@ export const weights = sqliteTable("weights", {
 export const burns = sqliteTable("burns", {
   localDate: text("local_date").primaryKey(),
   calories: integer("calories").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+// At most one per day: the day's step count. A new count replaces the old one. The calories it burned are
+// estimated when read (from the nearest weight and the height in settings), never stored.
+export const steps = sqliteTable("steps", {
+  localDate: text("local_date").primaryKey(),
+  steps: integer("steps").notNull(),
   createdAt: text("created_at").notNull(),
 });

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BurnSchema } from "./burns.js";
 import { LocalDateSchema } from "./dates.js";
 import { SettingsSchema } from "./settings.js";
+import { BurnedSourceSchema, StepsSchema } from "./steps.js";
 import { WeightSchema } from "./weights.js";
 
 export const MEAL_TYPES = ["breakfast", "lunch", "dinner", "snack"] as const;
@@ -97,7 +98,10 @@ export type MealGroup = z.infer<typeof MealGroupSchema>;
 /** Day totals: calories eaten and burned, and the macros eaten. */
 export const DayTotalsSchema = z.object({
   eaten_kcal: z.number(),
+  /** The logged total if there is one, else the step estimate, else 0 (see `dayBurned`). */
   burned_kcal: z.number(),
+  /** Where `burned_kcal` comes from, or null when it's 0 because there's neither. */
+  burned_source: BurnedSourceSchema.nullable(),
   protein_g: z.number(),
   carbs_g: z.number(),
   fat_g: z.number(),
@@ -112,6 +116,8 @@ export const DayResponseSchema = z.object({
   meals: z.array(MealGroupSchema),
   /** The day's total calories burned, or null if none was logged. */
   burned: BurnSchema.nullable(),
+  /** The day's step count and its calorie estimate, or null if none was logged. */
+  steps: StepsSchema.nullable(),
   weight: WeightSchema.nullable(),
   /** The current goals, even for past days (goal history isn't stored). */
   goals: SettingsSchema,
@@ -154,3 +160,28 @@ export type DeleteItemResponse = z.infer<typeof DeleteItemResponseSchema>;
 
 export const DeleteEntryResponseSchema = z.object({ local_date: LocalDateSchema });
 export type DeleteEntryResponse = z.infer<typeof DeleteEntryResponseSchema>;
+
+const minutesOf = (hhmm: string) => {
+  const [h, m] = hhmm.split(":").map(Number);
+  return h! * 60 + m!;
+};
+
+// [start (inclusive), meal] in ascending order; each runs until the next start.
+const MEAL_SLOTS: Array<[number, MealType]> = [
+  [0, "breakfast"],
+  [minutesOf("10:30"), "lunch"],
+  [minutesOf("14:30"), "snack"],
+  [minutesOf("17:00"), "dinner"],
+  [minutesOf("21:00"), "snack"],
+];
+
+/**
+ * The meal a local HH:MM falls in: the server's fallback when nothing else says, and the app's pick of which
+ * usual meals to offer right now.
+ */
+export function mealTypeForTime(time: string): MealType {
+  const t = minutesOf(time);
+  let meal: MealType = "breakfast";
+  for (const [start, m] of MEAL_SLOTS) if (t >= start) meal = m;
+  return meal;
+}

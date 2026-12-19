@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { SettingsSchema, type Settings, type SettingsResponse } from "@calorie-tracker/shared";
+import { UpdateSettingsRequestSchema, type Settings, type SettingsResponse } from "@calorie-tracker/shared";
 import { eq, sql } from "drizzle-orm";
 import { MODEL } from "./claude.js";
 import type { Db } from "./db/index.js";
@@ -19,6 +19,11 @@ export function getGoals(db: Db): Settings {
   };
 }
 
+/** The height (inches) set for step estimates, or null if none is set. */
+export function getHeightIn(db: Db): number | null {
+  return db.select({ heightIn: settings.heightIn }).from(settings).where(eq(settings.id, 1)).get()?.heightIn ?? null;
+}
+
 function getSettings(db: Db): SettingsResponse {
   const usage = db
     .select({
@@ -29,6 +34,7 @@ function getSettings(db: Db): SettingsResponse {
     .get();
   return {
     ...getGoals(db),
+    height_in: getHeightIn(db),
     model: MODEL,
     database_path: db.$client.name,
     token_usage: { input_tokens: usage?.input ?? 0, output_tokens: usage?.output ?? 0 },
@@ -42,7 +48,7 @@ export function settingsRoutes(db: Db) {
   routes.get("/settings", (c) => c.json(getSettings(db)));
 
   routes.put("/settings", async (c) => {
-    const body = SettingsSchema.safeParse(await c.req.json().catch(() => null));
+    const body = UpdateSettingsRequestSchema.safeParse(await c.req.json().catch(() => null));
     if (!body.success) return c.json({ error: "invalid_request", reason: firstIssue(body.error) }, 400);
     const g = body.data;
     db.update(settings)
@@ -51,6 +57,8 @@ export function settingsRoutes(db: Db) {
         proteinGoalG: g.protein_goal_g,
         carbsGoalG: g.carbs_goal_g,
         fatGoalG: g.fat_goal_g,
+        // Left out keeps the saved height; null clears it.
+        ...(g.height_in !== undefined && { heightIn: g.height_in }),
       })
       .where(eq(settings.id, 1))
       .run();

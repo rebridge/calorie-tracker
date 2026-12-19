@@ -12,7 +12,8 @@ export const CALORIE_RANGE_DAYS: Record<CalorieRange, number> = { "7d": 6, ...WE
 
 /**
  * `GET /api/calories?range=…`: calories eaten and burned per day from `from`
- * through `today` (inclusive). Only days with a meal or a burn are listed; the other total is 0 on such a day.
+ * through `today` (inclusive). Only days with a meal or something burned are listed; the other total is 0 on such a day.
+ * `burned_kcal` counts like the day view's: the logged total, else the step estimate (see `dayBurned`).
  * `goal_kcal` is the current calorie goal: goals aren't kept per day, so every day is measured against it.
  */
 export const CaloriesResponseSchema = z.object({

@@ -23,8 +23,10 @@ import { invalidDateBody, parseDateParam } from "./date-param.js";
 import type { Db } from "./db/index.js";
 import { createEntry, deleteEntry, deleteItem, getDay, updateEntry, updateItem } from "./entries.js";
 import { firstIssue } from "./first-issue.js";
+import { historyRoutes } from "./history.js";
 import { resolveMealType } from "./meal-type.js";
 import { settingsRoutes } from "./settings.js";
+import { stepRoutes } from "./steps.js";
 import { localTime, today } from "./today.js";
 import { weightRoutes } from "./weights.js";
 
@@ -156,7 +158,9 @@ export function createApp({
 
   api.route("/", burnRoutes(db, now));
   api.route("/", calorieRoutes(db, now));
+  api.route("/", historyRoutes(db, now));
   api.route("/", settingsRoutes(db));
+  api.route("/", stepRoutes(db, now));
   api.route("/", weightRoutes(db, now));
   app.route("/api", api);
   // Registered before the SPA fallback so unknown API paths never get index.html.

@@ -343,14 +343,14 @@ describe("GET /api/day/:date", () => {
     expect(l!.calories).toBe(650);
     expect(d!.entries).toEqual([]);
     expect(s!.calories).toBe(0);
-    expect(body.totals).toEqual({ eaten_kcal: 1454, burned_kcal: 0, protein_g: 67.4, carbs_g: 144.8, fat_g: 63.9 });
+    expect(body.totals).toEqual({ eaten_kcal: 1454, burned_kcal: 0, burned_source: null, protein_g: 67.4, carbs_g: 144.8, fat_g: 63.9 });
 
     expect((await getDay("2026-10-13")).body).toEqual(body);
   });
 
   it("has the final response shape: date, meals, burned, weight, goals and totals", async () => {
     const { body } = await getDay("today");
-    expect(Object.keys(body).sort()).toEqual(["burned", "date", "goals", "meals", "totals", "weight"]);
+    expect(Object.keys(body).sort()).toEqual(["burned", "date", "goals", "meals", "steps", "totals", "weight"]);
     expect(DayResponseSchema.safeParse(body).success).toBe(true);
     // A day with nothing logged has no calories burned and no weight.
     expect(body.burned).toBeNull();
@@ -393,7 +393,7 @@ describe("GET /api/day/:date", () => {
     const { status, body } = await getDay("2026-10-01");
     expect(status).toBe(200);
     expect(body.meals.every((m) => m.entries.length === 0)).toBe(true);
-    expect(body.totals).toEqual({ eaten_kcal: 0, burned_kcal: 0, protein_g: 0, carbs_g: 0, fat_g: 0 });
+    expect(body.totals).toEqual({ eaten_kcal: 0, burned_kcal: 0, burned_source: null, protein_g: 0, carbs_g: 0, fat_g: 0 });
   });
 
   it.each(["2026-10-14", "2026-13-01", "2026-02-30", "yesterday", "20261013"])("rejects %s with 400", async (date) => {

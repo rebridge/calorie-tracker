@@ -33,7 +33,7 @@ afterAll(() => {
 describe("db", () => {
   it("runs migrations and seeds the default goals", () => {
     expect(handle.db.select().from(settings).all()).toEqual([
-      { id: 1, calorieGoal: 2000, proteinGoalG: 150, carbsGoalG: 200, fatGoalG: 65 },
+      { id: 1, calorieGoal: 2000, proteinGoalG: 150, carbsGoalG: 200, fatGoalG: 65, heightIn: null },
     ]);
   });
 

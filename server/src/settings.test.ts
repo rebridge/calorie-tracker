@@ -26,7 +26,7 @@ afterAll(() => {
 beforeEach(() => {
   handle.db
     .update(settings)
-    .set({ calorieGoal: 2000, proteinGoalG: 150, carbsGoalG: 200, fatGoalG: 65 })
+    .set({ calorieGoal: 2000, proteinGoalG: 150, carbsGoalG: 200, fatGoalG: 65, heightIn: null })
     .run();
 });
 
@@ -44,6 +44,7 @@ describe("GET /api/settings", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       ...defaults,
+      height_in: null,
       model: "claude-haiku-5-5",
       database_path: path.join(tmp, "data", "calories.db"),
       token_usage: { input_tokens: 0, output_tokens: 0 },
@@ -79,7 +80,7 @@ describe("PUT /api/settings", () => {
 
     expect(await (await get()).json()).toMatchObject(goals);
     expect(handle.db.select().from(settings).all()).toEqual([
-      { id: 1, calorieGoal: 1800, proteinGoalG: 160, carbsGoalG: 150, fatGoalG: 55 },
+      { id: 1, calorieGoal: 1800, proteinGoalG: 160, carbsGoalG: 150, fatGoalG: 55, heightIn: null },
     ]);
   });
 
@@ -109,6 +110,29 @@ describe("PUT /api/settings", () => {
 
   it.each(["not json", "null", "[]"])("rejects a non-object body (%s)", async (raw) => {
     expect((await put(raw)).status).toBe(400);
+  });
+
+  it("saves the height, keeps it when a request leaves it out, and clears it on null", async () => {
+    const res = await put({ ...defaults, height_in: 70 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ height_in: 70 });
+    // A page loaded before height existed sends only the goals.
+    await put({ ...defaults, calorie_goal: 2100 });
+    expect(await (await get()).json()).toMatchObject({ calorie_goal: 2100, height_in: 70 });
+    await put({ ...defaults, height_in: null });
+    expect(await (await get()).json()).toMatchObject({ height_in: null });
+  });
+
+  it.each([
+    ["too short", 20],
+    ["too tall", 120],
+    ["non-integer", 70.5],
+    ["a string", "70"],
+  ])("rejects a height that is %s, saving nothing", async (_name, height) => {
+    const res = await put({ ...defaults, calorie_goal: 2500, height_in: height });
+    expect(res.status).toBe(400);
+    expect(((await res.json()) as { reason: string }).reason).toContain("height_in");
+    expect(await (await get()).json()).toMatchObject({ calorie_goal: 2000, height_in: null });
   });
 
   it("ignores read-only fields sent by the client", async () => {
