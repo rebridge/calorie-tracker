@@ -116,13 +116,14 @@ Day totals are computed by query, never stored.
 
 ## 4. Claude integration
 
-**Request** (one call per submission):
+**Request** (one call per submission, plus a resume if a search turn comes back as `pause_turn`):
 
 - `model: "claude-haiku-5-5"`
 - `output_config: { effort: "medium", format: zodOutputFormat(MealSchema) }`. Medium is already Haiku 5.5's default, but the spec sets it explicitly. Thinking is left at its default (adaptive).
-- `max_tokens: 4000`
-- Use `client.messages.parse()` from the TS SDK so the response is validated against the Zod schema.
-- **System prompt** (fixed text): "You are a nutrition estimator. Break the user's description into individual food or drink items. Use standard US nutrition data. When a portion is vague, assume a typical serving, state the assumption, and lower the confidence. Only set meal_type if the user says it."
+- `max_tokens: 8000`
+- `tools`: the `web_search_20250305` server tool, at most 2 searches per meal. The prompt limits it to named restaurant chains and packaged brands.
+- Use `client.messages.create()` and validate the last text block against the Zod schema. `messages.parse()` reads the first text block, which after a search may not be the JSON.
+- **System prompt** (fixed text): "You are a nutrition estimator. Break the user's description into individual food or drink items. Use standard US nutrition data. When a portion is vague, assume a typical serving, state the assumption, and lower the confidence. Only set meal_type if the user says it.", followed by the web search rules (see `SYSTEM_PROMPT` in `server/src/claude.ts`).
 - **User message:** the raw text plus some context.
   - For today, the context is the current local time, e.g. `Local time: 08:14\n\n2 eggs in a wrap with black coffee for breakfast`.
   - For a past date, there's no time: `Logging for a past day (Mon, Oct 13)\n\n…`.
@@ -154,7 +155,7 @@ const MealSchema = z.object({
 - **Dates:** an entry's `local_date` is the target date. `created_at` is always the real time it was logged, so backdated entries can be told apart.
 - **Non-food input:** if `items` is empty or `not_food_reason` is set, nothing is saved. The API returns 422 with the reason, and the UI keeps the text in the input box.
 - **Refusals and errors:** check `stop_reason`. A `refusal` or `max_tokens` stop, an API error, or a schema failure returns 502 and saves nothing. Haiku 5.5 has no server-side refusal fallback, and the SDK's default 2 retries cover 429 and 5xx responses.
-- **Cost:** about 1–2K tokens per call at $0.10 / $0.50 per 1M tokens comes to a fraction of a cent per meal. Prompt caching isn't worth it because the system prompt is below the minimum cacheable size.
+- **Cost:** about 1–2K tokens per call at $0.10 / $0.50 per 1M tokens comes to a fraction of a cent per meal. A meal that names a chain or brand adds $0.01 per search, plus the tokens of the results it reads. Prompt caching isn't worth it because the system prompt is below the minimum cacheable size.
 
 ## 5. API
 

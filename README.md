@@ -74,7 +74,7 @@ Migrations run on startup. Your data stays in `./data`.
 ## Using it
 
 - **Today** opens on the meals you usually eat at this time of day, as tiles. A tap logs one straight away, copying its items from the last time (edits included) with no model call; the banner that appears has **Undo** and a portion strip (½× to 2×). The header above the tiles switches to another meal, and at lunch last night's dinner is offered as leftovers.
-- **Describe a meal…** searches everything you've logged in the last year first; anything new goes to Claude for an estimate.
+- **Describe a meal…** searches everything you've logged in the last year first; anything new goes to Claude for an estimate. If you name a restaurant chain or packaged brand, Claude looks up its published nutrition on the web (up to two searches, billed at $0.01 each on top of tokens), so naming the place gives a better number. Web search is on by default for an API organization; if it's been turned off in the [Claude Console](https://platform.claude.com/settings/capabilities), every new estimate fails, not only the ones that need a search.
 - Tap a logged meal to see its items, edit one, move it to another meal, log it again or delete it.
 - ⚖️ logs weight: it opens on your last weight with ±0.2 lb chips and a wheel, or tap the number to type it.
 - **History** (the calendar button) shows each month as a calendar shaded by how far under (green) or over (red) your goal each day closed, with the calories and weight charts below. Tap a day to see or change it; swipe sideways to step between days.
